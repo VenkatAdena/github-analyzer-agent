@@ -2,7 +2,7 @@
 """
 GitHub Deep Analyzer Agent
 Usage:
-  python main.py <owner/repo or GitHub URL> [--focus "custom analysis focus"] [--output report.md]
+  python main.py <owner/repo or GitHub URL> [--focus "custom analysis focus"] [--output report.md] [--clone]
 """
 
 import argparse
@@ -59,7 +59,7 @@ def tool_callback(name: str, inp: dict, out: dict) -> None:
     console.print(f"  [dim]›[/dim] {label} {detail}")
 
 
-def run(target: str, focus: str, output_path: str | None, max_iter: int) -> None:
+def run(target: str, focus: str, output_path: str | None, max_iter: int, enable_clone: bool) -> None:
     from agent import GitHubDeepAgent, parse_repo, _tool_callback
 
     try:
@@ -106,6 +106,46 @@ def run(target: str, focus: str, output_path: str | None, max_iter: int) -> None
         path.write_text(header + report, encoding="utf-8")
         console.print(f"[green]✓[/green] Report saved to [bold]{output_path}[/bold]")
 
+    # Handle clone workflow if enabled
+    if enable_clone:
+        handle_clone_workflow(owner, repo)
+
+
+def handle_clone_workflow(owner: str, repo: str) -> None:
+    """
+    Handle the clone workflow: prompt user and execute clone if confirmed.
+    
+    Args:
+        owner: Repository owner
+        repo: Repository name
+    """
+    from src.user_prompt import confirm_clone, get_target_directory
+    from src.git_clone_service import clone_repository
+
+    # Prompt user for confirmation
+    if not confirm_clone():
+        console.print("[dim]Clone cancelled by user.[/dim]")
+        return
+
+    # Get target directory
+    try:
+        target_dir = get_target_directory()
+    except KeyboardInterrupt:
+        console.print("\n[yellow]Clone cancelled by user.[/yellow]")
+        return
+    except Exception as e:
+        console.print(f"[red]Error getting target directory:[/red] {e}")
+        return
+
+    # Execute clone
+    console.print(f"\n[dim]Cloning {owner}/{repo} to {target_dir}...[/dim]")
+    success, message = clone_repository(owner, repo, target_dir)
+
+    if success:
+        console.print(f"[green]✓[/green] {message}")
+    else:
+        console.print(f"[red]✗[/red] {message}")
+
 
 def main():
     parser = argparse.ArgumentParser(
@@ -115,6 +155,7 @@ def main():
   python main.py facebook/react
   python main.py https://github.com/fastapi/fastapi --focus "security and dependency management"
   python main.py torvalds/linux --output linux_report.md
+  python main.py owner/repo --clone
 """,
     )
     parser.add_argument(
@@ -140,6 +181,11 @@ def main():
         metavar="N",
         help="Maximum agent iterations (default: 30)",
     )
+    parser.add_argument(
+        "--clone",
+        action="store_true",
+        help="After analysis, prompt to clone the repository",
+    )
 
     args = parser.parse_args()
 
@@ -160,6 +206,7 @@ def main():
         focus=args.focus,
         output_path=args.output or None,
         max_iter=args.max_iter,
+        enable_clone=args.clone,
     )
 
 
