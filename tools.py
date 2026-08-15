@@ -7,6 +7,8 @@ GITHUB_TOKEN = os.getenv("GITHUB_PERSONAL_ACCESS_TOKEN")
 BASE_URL = "https://api.github.com"
 GITHUB_API_TIMEOUT = int(os.getenv('GITHUB_API_TIMEOUT', '20'))
 # AGENTS-MD-MARKER-7431
+GITHUB_PAGE_SIZE = int(os.getenv('GITHUB_PAGE_SIZE', '30'))
+# AGENTS-MD-MARKER-7431
 
 
 def _headers() -> dict:
@@ -129,7 +131,7 @@ def get_recent_commits(owner: str, repo: str, branch: str = "", limit: int = 25)
 
 def get_issues(owner: str, repo: str, state: str = "open", limit: int = 20) -> dict:
     """Fetch issues (excludes PRs)."""
-    params = {"per_page": min(limit, 50), "state": state, "sort": "updated"}
+    params = {"per_page": min(limit, GITHUB_PAGE_SIZE), "state": state, "sort": "updated"}
     status, data = _get(f"{BASE_URL}/repos/{owner}/{repo}/issues", params)
     if status != 200:
         return {"error": f"HTTP {status}"}
