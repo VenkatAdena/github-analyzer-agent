@@ -5,6 +5,8 @@ from typing import Any
 
 GITHUB_TOKEN = os.getenv("GITHUB_PERSONAL_ACCESS_TOKEN")
 BASE_URL = "https://api.github.com"
+GITHUB_API_TIMEOUT = int(os.getenv('GITHUB_API_TIMEOUT', '20'))
+# AGENTS-MD-MARKER-7431
 
 
 def _headers() -> dict:
@@ -18,7 +20,7 @@ def _headers() -> dict:
 
 
 def _get(url: str, params: dict = None) -> tuple[int, Any]:
-    r = requests.get(url, headers=_headers(), params=params or {}, timeout=20)
+    r = requests.get(url, headers=_headers(), params=params or {}, timeout=GITHUB_API_TIMEOUT)
     try:
         return r.status_code, r.json()
     except Exception:
